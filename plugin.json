@@ -1,0 +1,11 @@
+{
+  "name": "scientific-writing",
+  "displayName": "Scientific Writing Harness",
+  "version": "0.1.0",
+  "description": "Portable multi-agent scientific manuscript harness with narrative-first drafting, Main-vs-Supplementary evidence triage, read-only adversarial/editorial auditing, voice-calibrated de-AI editing, and deterministic LaTeX/BibTeX verification.",
+  "suggestedPrompts": [
+    "Build a narrative storyline contract for this chapter before drafting",
+    "Run /manuscript-pipeline on a draft LaTeX section with Main-vs-SI triage",
+    "Audit a LaTeX section with /rigor-auditor and /narrative-editor in parallel"
+  ]
+}

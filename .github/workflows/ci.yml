@@ -1,0 +1,25 @@
+name: Validate Plugin & Scorer Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.9", "3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Run plugin schema and score_tex.py unit tests
+        run: python -m unittest discover -s tests -v
+      - name: Smoke-test Markdown output on sample_draft.tex
+        run: |
+          python skills/bib-and-data-sync/scripts/score_tex.py examples/sample_draft.tex --bib examples/sample_refs.bib || true

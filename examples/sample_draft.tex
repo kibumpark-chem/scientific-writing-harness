@@ -1,0 +1,28 @@
+% Synthetic demo manuscript section illustrating Tier-1 score_tex.py checks.
+\section{Model Validation and Kinetic Partitioning}
+\label{sec:demo-results}
+
+To test whether transient binding alters folding yield, we simulated a two-state
+model across a funnelled free-energy landscape.\cite{smith2022folding}
+The native fraction increased from \qty{18}{\percent} to \qty{74}{\percent}
+when the capture rate exceeded the aggregation rate (\Cref{fig:demo-yield}).
+This contrast isolates the kinetic window in which transient hold-and-release
+beats autonomous folding.
+
+% Intentional issues below so users can see every deterministic check trigger:
+It is worth noting that we delve into an intricate analysis that may potentially
+suggest a pivotal role for cofactor binding, thereby enabling higher recovery
+across all regimes.\cite{smith2022folding, missing2026key}
+In condition A the yield was 12.4\%, in condition B it was 24.8\%, in condition
+C it was 41.2\%, in condition D it was 63.5\%, and in condition E it reached
+78.9\%.\cite{smith2022folding, jones2021kinetics, lee2023chaperone, patel2024folding}
+% Biological identifiers like Hsp70, CDK2, 70S, and SARS-CoV-2 should NOT
+% trigger false number-dumping warnings:
+Hsp70, CDK2, and SARS-CoV-2 interact with the 70S ribosome without requiring
+exogenous cofactors.\todo{[VERIFY: exact dissociation constant from Table S1]}
+
+\begin{figure}[tbp]
+  \centering
+  \caption{Synthetic placeholder figure for cross-reference verification.}
+  \label{fig:demo-yield}
+\end{figure}
