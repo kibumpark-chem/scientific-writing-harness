@@ -19,8 +19,10 @@ contrasts were dropped.
    `.tex` file(s) (pass `--fingerprint <approved.tex>` if the repo's
    `AGENTS.md` specifies a voice exemplar or reference chapter) to list exact
    banned clichés, hedge stacks, participial tails, and cadence deltas.
-2. **Dispatch the `de-ai-editor` subagent:** Call `invoke_subagent` with
-   `TypeName: "de-ai-editor"`, `Role: "Scientific De-AI Copyeditor"`, passing:
+2. **Dispatch the `de-ai-editor` subagent** (Antigravity: `invoke_subagent`
+   with `TypeName: "de-ai-editor"`, `Role: "Scientific De-AI Copyeditor"`;
+   Claude Code: spawn the `de-ai-editor` subagent; Codex/Cursor: follow
+   `agents/de-ai-editor.md` directly), passing:
    * Target `.tex` path(s), `AGENTS.md`, voice exemplar / fingerprint output,
      and the exact Tier-1 cliché & cadence report.
    * Explicit instruction on whether to return surgical diffs only (default

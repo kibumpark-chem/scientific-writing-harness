@@ -31,25 +31,25 @@ convergence. Read [rubric.md](../../references/rubric.md) before starting.
    approval before drafting prose.
 
 ## Stage 1: Grounded Drafting (Draft Mode Only)
-Invoke `science-drafter` (`invoke_subagent`) to convert the approved storyline
-and notes into grounded Main-text LaTeX + a Suggested Supplementary / Appendix
-Box. Never invent citations or numbers.
+Dispatch the `science-drafter` subagent (Antigravity `invoke_subagent`, Claude
+Code subagent, or `agents/science-drafter.md` protocol) to convert the approved
+storyline and notes into grounded Main-text LaTeX + a Suggested Supplementary /
+Appendix Box. Never invent citations or numbers.
 
 ## Stage 2: Parallel Multi-Perspective Audit (Read-Only)
 1. First run Tier-1 [score_tex.py](../bib-and-data-sync/scripts/score_tex.py)
    on the target `.tex` file(s) with `--bib` (and `--log`/`--blg` /
    `--fingerprint` when available).
-2. In a **single parallel turn**, invoke up to three isolated subagents
-   (sending the Tier-1 scorecard and [rubric.md](../../references/rubric.md)
-   to each):
-   * `rigor-auditor` (`Role: "Read-Only Technical Skeptic"`) -> scores `D1`,
-     `D3`, technical `D4`; flags `P0/P1/P2` grounding/overclaim/control issues.
-   * `narrative-editor` (`Role: "Read-Only Senior Editor"`) -> scores `D2`,
-     structural `D4`, `D5`; checks backbone spine, novelty clarity, and
-     Main-vs-SI triage.
-   * `bib-and-data-sync` (`Role: "Bibliography & Data Verifier"`) -> verifies
-     `.bib` keys, build logs, and CSV/JSON table precision (only needed if data
-     tables or citations changed beyond what `score_tex.py` already verified).
+2. In a **single parallel turn** (or sequentially in single-agent runtimes),
+   dispatch up to three isolated subagents (sending the Tier-1 scorecard and
+   [rubric.md](../../references/rubric.md) to each):
+   * `rigor-auditor` *(read-only Technical Skeptic)* -> scores `D1`, `D3`,
+     technical `D4`; flags `P0/P1/P2` grounding/overclaim/control issues.
+   * `narrative-editor` *(read-only Senior Editor)* -> scores `D2`, structural
+     `D4`, `D5`; checks backbone spine, novelty clarity, and Main-vs-SI triage.
+   * `bib-and-data-sync` *(Bibliography & Data Verifier)* -> verifies `.bib`
+     keys, build logs, and CSV/JSON table precision (only needed if data tables
+     or citations changed beyond what `score_tex.py` already verified).
 
 ## Stage 3: Synthesis & Rubric Convergence Gate
 Combine all subagent reports into one unified scorecard:
@@ -67,9 +67,9 @@ Combine all subagent reports into one unified scorecard:
 
 ## Stage 4: Voice-Calibrated De-AI Polish
 Once structural/rigor blockers are resolved (and `D1 >= 4`, `D2 >= 3`,
-`D3 >= 4`), invoke `de-ai-editor` (`Role: "Scientific De-AI Copyeditor"`) to
-remove AI clichés, hedge stacking, and table-narration prose without touching
-LaTeX macros, caveats, or novelty contrasts.
+`D3 >= 4`), dispatch `de-ai-editor` *(Scientific De-AI Copyeditor)* to remove
+AI clichés, hedge stacking, and table-narration prose without touching LaTeX
+macros, caveats, or novelty contrasts.
 
 ## Stage 5: Final Anti-Regression Gate (Hard Cap: Max 2 Cycles)
 1. Re-run `score_tex.py` (including `--diff-check` against the pre-edit text if

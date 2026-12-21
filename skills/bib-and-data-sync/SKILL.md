@@ -17,9 +17,11 @@ against local `.bib` and result files.
 1. **Locate project assets:** Read the active repo's `AGENTS.md` (if present)
    to find `.bib` file(s), local results/data directories, build logs
    (`*.log`, `*.blg`), and Supplementary/Appendix table destinations.
-2. **Dispatch the `bib-and-data-sync` subagent:** Call `invoke_subagent` with
-   `TypeName: "bib-and-data-sync"`, `Role: "Bibliography & Data Verifier"`,
-   passing:
+2. **Dispatch the `bib-and-data-sync` subagent** (Antigravity:
+   `invoke_subagent` with `TypeName: "bib-and-data-sync"`,
+   `Role: "Bibliography & Data Verifier"`; Claude Code: spawn the
+   `bib-and-data-sync` subagent; Codex/Cursor: follow
+   `agents/bib-and-data-sync.md` directly), passing:
    * Target `.tex` file(s) (or full manuscript scope for unused-key checks),
    * Absolute path to [score_tex.py](./scripts/score_tex.py),
    * Paths to `AGENTS.md`, `*.bib`, build logs, and any CSV/JSON result files,

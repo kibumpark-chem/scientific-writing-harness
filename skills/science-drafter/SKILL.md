@@ -21,9 +21,11 @@ Draft concise, grounded, narrative-first LaTeX prose using the dedicated
    unstructured notes with no outline yet, either run `/story-architect` first
    or instruct `science-drafter` to lead with a 4-line Backbone Spine and
    Main-vs-SI Triage Plan.
-3. **Invoke the `science-drafter` subagent:** Call `invoke_subagent` with
-   `TypeName: "science-drafter"`, `Role: "Scientific Manuscript Drafter"`, and
-   a clear prompt listing:
+3. **Dispatch the isolated `science-drafter` subagent** (Antigravity:
+   `invoke_subagent` with `TypeName: "science-drafter"`, `Role: "Scientific
+   Manuscript Drafter"`; Claude Code: spawn the `science-drafter` subagent;
+   Codex/Cursor: execute the `agents/science-drafter.md` protocol directly),
+   passing:
    * Exact paths to `AGENTS.md`, source notes / `storyline.md`, `.bib`, data
      files, and voice exemplar (if present).
    * Target section type (*Abstract, Introduction, Methods, Results,

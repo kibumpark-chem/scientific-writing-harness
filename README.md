@@ -1,6 +1,6 @@
-# Scientific Writing Harness (Antigravity Multi-Agent Plugin)
+# Scientific Writing Harness (Cross-Agent Scientific Manuscript Plugin)
 
-A portable, repo-agnostic **multi-agent scientific manuscript harness** for Google Antigravity (Desktop App, CLI, and VS Code / IDE Extensions). Built for high-impact journal papers and PhD dissertations where **narrative clarity**, **Main-vs-Supplementary evidence triage**, **preserved scientific novelty**, and **zero-fabrication rigor** must coexist.
+A portable, repo-agnostic **multi-agent scientific manuscript harness** built as a native **Google Antigravity** plugin with first-class compatibility layers for **Claude Code**, **OpenAI Codex**, **Cursor**, and **standalone Python CI**. Designed for high-impact journal papers and PhD dissertations where **narrative clarity**, **Main-vs-Supplementary evidence triage**, **preserved scientific novelty**, and **zero-fabrication rigor** must coexist.
 
 ---
 
@@ -31,9 +31,19 @@ This plugin enforces **high-impact editorial discipline** through **tool-isolate
 
 ---
 
-## Quickstart Installation
+## Platform Compatibility & Quickstart
 
-### Option 1: Global Install — Local Machine, VS Code Extension, or Remote HPC Cluster (Recommended)
+| Platform | Support | Install Command |
+| :--- | :--- | :--- |
+| **Google Antigravity** (App, CLI, VS Code Extension, Remote-SSH) | Native plugin (root `plugin.json`) | `git clone https://github.com/<your-username>/<repo-name>.git ~/.gemini/config/plugins/scientific-writing` |
+| **Claude Code** | Full (5 tool-isolated subagents + 7 skills + `.claude/rules/`) | `python install.py --target claude-code` *(add `--project <repo>` for local install)* |
+| **OpenAI Codex** | Full (7 skills + `AGENTS.md` guardrails + agent protocols) | `python install.py --target codex` *(add `--project <repo>` for local install)* |
+| **Cursor** | Full (`.cursor/rules/*.mdc` + `.agents/skills/`) | `python install.py --target cursor --project <repo>` |
+| **Standalone CLI / CI** | Full (`score_tex.py` stdlib-only Python 3.8+) | `python skills/bib-and-data-sync/scripts/score_tex.py draft.tex --bib refs.bib` |
+
+*(Pass `--dry-run` to `install.py` to preview files before writing. See [adapters/README.md](adapters/README.md) for manual copy instructions and maintainer sync steps.)*
+
+### Option 1: Google Antigravity (Local Machine, VS Code Extension, or Remote HPC Cluster)
 Clone directly into Antigravity's global plugins directory (works on Linux, macOS, Windows, and **VS Code Remote-SSH** HPC clusters):
 
 ```bash
@@ -46,7 +56,23 @@ Reload your VS Code / Antigravity window and all 7 slash commands are immediatel
 git -C ~/.gemini/config/plugins/scientific-writing pull
 ```
 
-### Option 2: Workspace-Scoped Install (Per-Repository)
+### Option 2: Claude Code, OpenAI Codex, or Cursor
+Clone the repo anywhere, then run the zero-dependency installer:
+```bash
+git clone https://github.com/<your-username>/<repo-name>.git
+cd <repo-name>
+
+# Claude Code (global ~/.claude/, or pass --project /path/to/paper)
+python install.py --target claude-code
+
+# OpenAI Codex (global ~/.codex/, or pass --project /path/to/paper)
+python install.py --target codex
+
+# Cursor (project-scoped .cursor/rules/*.mdc + .agents/skills/)
+python install.py --target cursor --project /path/to/paper
+```
+
+### Option 3: Antigravity Workspace-Scoped Install (Per-Repository)
 Place `scientific-writing/` inside `<repo>/.agents/plugins/scientific-writing/`, or register its parent directory in `<repo>/.agents/plugins.json`:
 ```json
 {
@@ -107,22 +133,27 @@ python -m unittest discover -s tests -v
 
 ```text
 scientific-writing/
-├── plugin.json                         # Antigravity plugin manifest
+├── plugin.json                         # Native Antigravity plugin manifest
+├── install.py                          # Zero-dependency installer for Antigravity, Claude Code, Codex & Cursor
 ├── LICENSE                             # MIT License
 ├── README.md                           # Documentation & quickstart
-├── .github/workflows/ci.yml            # Automated manifest & unit-test CI
+├── .github/workflows/ci.yml            # Automated manifest, adapter-sync & unit-test CI
 ├── rules/
 │   ├── AGENTS.md                       # Always-on integrity, narrative & LaTeX safety rules
 │   └── latex-prose.md                  # Glob-scoped (**/*.tex) anti-AI & anti-number-dumping rules
 ├── references/
 │   └── rubric.md                       # Canonical 3-tier rubric, section profiles & convergence rules
-├── agents/                             # 5 tool-isolated subagents
+├── agents/                             # 5 canonical tool-isolated subagents (Antigravity format)
 │   ├── science-drafter.md
 │   ├── rigor-auditor.md                # Read-only Technical Skeptic (inheritMcp: true)
 │   ├── narrative-editor.md             # Read-only Senior Editor
 │   ├── de-ai-editor.md
 │   └── bib-and-data-sync.md            # BibTeX, logs & data verifier (inheritMcp: true)
-├── skills/                             # 7 slash-command & orchestrator skills
+├── adapters/                           # Pre-built compatibility layers (auto-synced via install.py --sync-adapters)
+│   ├── README.md
+│   ├── claude-code/                    # Claude Code agents (Read/Edit/Bash), rules & CLAUDE.md snippet
+│   └── cursor/                         # Cursor .mdc rules (alwaysApply / globs)
+├── skills/                             # 7 cross-agent slash-command & orchestrator skills
 │   ├── story-architect/SKILL.md
 │   ├── science-drafter/SKILL.md
 │   ├── rigor-auditor/SKILL.md
@@ -140,7 +171,7 @@ scientific-writing/
 │   ├── sample_draft.tex                # Synthetic demo file for testing score_tex.py
 │   └── sample_refs.bib
 └── tests/
-    └── test_score_tex.py               # Manifest, frontmatter, and scorer unit tests
+    └── test_score_tex.py               # Manifest, adapter-sync, installer & scorer unit tests
 ```
 
 ---

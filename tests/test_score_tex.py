@@ -180,5 +180,90 @@ class ScoreTexTests(unittest.TestCase):
             self.assertEqual(data["changes"]["citations"]["dropped"], ["k2"])
 
 
+class AdapterAndInstallerTests(unittest.TestCase):
+    """Validate cross-agent compatibility adapters and install.py."""
+
+    def test_adapters_are_in_sync_with_canonical_sources(self) -> None:
+        sys.path.insert(0, str(PLUGIN_ROOT))
+        import install  # type: ignore
+
+        expected = install.render_adapter_files()
+        self.assertGreaterEqual(len(expected), 9)
+        for path, content in expected.items():
+            self.assertTrue(path.exists(), f"Missing adapter file: {path}")
+            actual = path.read_text(encoding="utf-8").replace("\r\n", "\n")
+            self.assertEqual(
+                actual,
+                content.replace("\r\n", "\n"),
+                f"Adapter out of sync ({path}); run `python install.py --sync-adapters`",
+            )
+
+    def test_claude_code_read_only_auditors_have_no_write_tools(self) -> None:
+        for ro_name in ("rigor-auditor.md", "narrative-editor.md"):
+            txt = (
+                PLUGIN_ROOT / "adapters" / "claude-code" / "agents" / ro_name
+            ).read_text(encoding="utf-8")
+            m = re.match(r"^---\r?\n(.*?)\r?\n---", txt, re.S)
+            self.assertIsNotNone(m)
+            fm = m.group(1)
+            tm = re.search(r"(?m)^tools:\s*(.+)$", fm)
+            self.assertIsNotNone(tm, f"Missing tools field in {ro_name}")
+            tools_set = {t.strip() for t in tm.group(1).split(",") if t.strip()}
+            for forbidden in ("Edit", "Write", "Bash"):
+                self.assertNotIn(
+                    forbidden,
+                    tools_set,
+                    f"Claude Code read-only agent {ro_name} must not grant {forbidden}",
+                )
+
+    def test_installer_project_mode_all_targets(self) -> None:
+        install_script = PLUGIN_ROOT / "install.py"
+        for target in ("antigravity", "claude-code", "codex", "cursor"):
+            with tempfile.TemporaryDirectory() as tmp:
+                proc = subprocess.run(
+                    [
+                        sys.executable,
+                        str(install_script),
+                        "--target",
+                        target,
+                        "--project",
+                        tmp,
+                    ],
+                    capture_output=True,
+                    text=True,
+                    check=False,
+                )
+                self.assertEqual(proc.returncode, 0, f"{target} failed: {proc.stderr}")
+                tmp_path = pathlib.Path(tmp)
+                if target == "antigravity":
+                    self.assertTrue(
+                        (tmp_path / ".agents" / "plugins" / "scientific-writing" / "plugin.json").exists()
+                    )
+                elif target == "claude-code":
+                    self.assertTrue(
+                        (tmp_path / ".claude" / "agents" / "rigor-auditor.md").exists()
+                    )
+                    self.assertTrue(
+                        (tmp_path / ".claude" / "rules" / "latex-prose.md").exists()
+                    )
+                    self.assertTrue(
+                        (tmp_path / ".claude" / "skills" / "manuscript-pipeline" / "SKILL.md").exists()
+                    )
+                elif target == "codex":
+                    self.assertTrue(
+                        (tmp_path / ".codex" / "skills" / "bib-and-data-sync" / "scripts" / "score_tex.py").exists()
+                    )
+                    self.assertTrue(
+                        (tmp_path / ".codex" / "scientific-writing-rules.md").exists()
+                    )
+                elif target == "cursor":
+                    self.assertTrue(
+                        (tmp_path / ".cursor" / "rules" / "latex-prose.mdc").exists()
+                    )
+                    self.assertTrue(
+                        (tmp_path / ".agents" / "skills" / "story-architect" / "SKILL.md").exists()
+                    )
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -22,9 +22,11 @@ checks with the isolated `rigor-auditor` subagent.
    `.tex` file(s) with `--bib` (and `--log`/`--blg` if available) to capture
    exact counts of missing citations, unresolved refs, `\todo` markers, banned
    clichés, decorative citation clusters, and number-density warnings.
-3. **Dispatch the read-only `rigor-auditor` subagent:** Call `invoke_subagent`
-   with `TypeName: "rigor-auditor"`, `Role: "Read-Only Technical Skeptic"`,
-   passing:
+3. **Dispatch the read-only `rigor-auditor` subagent** (Antigravity:
+   `invoke_subagent` with `TypeName: "rigor-auditor"`, `Role: "Read-Only
+   Technical Skeptic"`; Claude Code: spawn the read-only `rigor-auditor`
+   subagent; Codex/Cursor: follow `agents/rigor-auditor.md` strictly in
+   read-only mode), passing:
    * Target `.tex` path(s) and section type (*Abstract, Introduction, Methods,
      Results, Discussion*).
    * Paths to `AGENTS.md`, `*.bib`, referenced result files, and

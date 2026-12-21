@@ -22,9 +22,11 @@ triage (anti-number-dumping), and scientific novelty clarity.
    [score_tex.py](../bib-and-data-sync/scripts/score_tex.py) on the target
    `.tex` file(s) so `narrative-editor` receives exact number-density clutter
    and sentence-cadence stats.
-3. **Dispatch the read-only `narrative-editor` subagent:** Call
-   `invoke_subagent` with `TypeName: "narrative-editor"`,
-   `Role: "Read-Only Senior Editor"`, passing:
+3. **Dispatch the read-only `narrative-editor` subagent** (Antigravity:
+   `invoke_subagent` with `TypeName: "narrative-editor"`, `Role: "Read-Only
+   Senior Editor"`; Claude Code: spawn the read-only `narrative-editor`
+   subagent; Codex/Cursor: follow `agents/narrative-editor.md` strictly in
+   read-only mode), passing:
    * Target `.tex` path(s), section type, `AGENTS.md`, `storyline.md` (if any),
      and [rubric.md](../../references/rubric.md).
    * Tier-1 cadence & number-density summary (if run).
