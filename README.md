@@ -12,11 +12,11 @@ Most LLM writing workflows fail in one of two opposite ways:
 
 This plugin enforces **high-impact editorial discipline** through **tool-isolated subagents** and a **3-tier scoring system**:
 
-1. **Backbone Story First (No Number Dumping):** Every section follows a single conceptual spine (*Question -> Mechanism/Insight -> Decisive Evidence -> Why It Matters*). Main text carries only 1–2 load-bearing quantities per claim; secondary ablations, sensitivity sweeps, and routine negative controls are routed to Supplementary Information / Appendices with concise main-text pointers.
+1. **Figure-First Backbone Story (The Figure-Walk Test & No Number Dumping):** A reader should be able to reconstruct the entire main story (*Question -> Mechanism/Insight -> Decisive Evidence -> Why It Matters*) **just by walking through the Main figure panels and bold takeaway titles in sequence**. Main text carries only 1–2 load-bearing quantities per claim; secondary ablations, sensitivity sweeps, and routine control panels are routed to Supplementary Information / Appendices with concise main-text pointers.
 2. **Preserve Scientific Novelty Without Hype:** Explicitly contrast what prior work assumed or could not resolve against the advance here—banning empty hype words (*groundbreaking, revolutionary, cutting-edge*) without letting editing flatten genuine innovation into timid prose.
 3. **True Multi-Agent Tool Isolation:** Critics (`rigor-auditor`, `narrative-editor`) run in isolated **read-only** subagent contexts (`edit_file`, `write_file`, and `run_command` are mechanically withheld), eliminating drafting bias and preventing silent edits during review.
 4. **3-Tier Quality & Convergence Gate:**
-   * **Tier 1 (Deterministic Python, zero dependencies):** `score_tex.py` audits `\cite*`, `\ref`/`\Cref`/`\label`, `\todo`, banned clichés, hedge stacking, participial tails, decorative citation clusters, bio-ID-aware number-density clutter, `--fingerprint` author cadence baselines, `.log`/`.blg` build warnings, and `--diff-check` macro preservation.
+   * **Tier 1 (Deterministic Python, zero dependencies):** `score_tex.py` audits `\cite*`, `\ref`/`\Cref`/`\label`, `\todo`, banned clichés, hedge stacking, participial tails, decorative citation clusters, bio-ID-aware number-density clutter, **Figure-Walk integrity** (bold caption titles, panel counts, uncited/out-of-order figures), `--fingerprint` author cadence baselines, `.log`/`.blg` build warnings, and `--diff-check` macro preservation.
    * **Tier 2 (Weighted 5-Dimension Rubric):** Behaviorally anchored 0–5 rubric (`references/rubric.md`) with hard vetoes on factual grounding and causal overclaims, plus section-aware profiles (*Abstract, Introduction, Methods, Results, Discussion*).
    * **Tier 3 (Closed-Loop Convergence):**
      ```text
@@ -93,10 +93,10 @@ Copy [templates/AGENTS.project.template.md](templates/AGENTS.project.template.md
 
 | Slash Command | Subagent(s) | Purpose | Modifies `.tex`? |
 | :--- | :--- | :--- | :---: |
-| `/story-architect` | *(coordinator)* | Build a plain-text `storyline.md` paragraph contract with Main-vs-SI triage before drafting | No (writes `storyline.md`) |
+| `/story-architect` | *(coordinator)* | Build a plain-text `storyline.md` **Figure-Panel Backbone Map** + paragraph contract before drafting | No (writes `storyline.md`) |
 | `/science-drafter` | `science-drafter` | Draft grounded LaTeX main text + separate Suggested SI/Appendix box | Only if asked |
-| `/rigor-auditor` | `rigor-auditor` *(read-only)* | Run Tier-1 `score_tex.py` + Reviewer 2 audit (grounding, controls, overclaims, notation, tense) | **Never** |
-| `/narrative-editor` | `narrative-editor` *(read-only)* | Senior Editor audit (backbone spine, novelty contrast, Main-vs-SI triage, figure alignment) | **Never** |
+| `/rigor-auditor` | `rigor-auditor` *(read-only)* | Run Tier-1 `score_tex.py` + Reviewer 2 audit (grounding, controls, caption stats, overclaims, notation, tense) | **Never** |
+| `/narrative-editor` | `narrative-editor` *(read-only)* | Senior Editor audit (**Figure-Walk Test**, backbone spine, novelty contrast, Main-vs-SI text & panel triage) | **Never** |
 | `/de-ai-editor` | `de-ai-editor` | Remove LLM clichés, hedge stacks & table-narration prose + `--diff-check` macro guard | Only if asked |
 | `/bib-and-data-sync` | `bib-and-data-sync` | Audit `\cite*`, `.log`/`.blg`, CSV/JSON numeric precision; build Main vs. SI `booktabs` tables | Only if asked |
 | `/manuscript-pipeline` | *All 5 subagents* | End-to-end closed-loop pipeline with rubric convergence gate (max 2 cycles) | Controlled |

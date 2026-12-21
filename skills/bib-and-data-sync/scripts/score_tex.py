@@ -508,6 +508,177 @@ def audit_prose_issues(
     }
 
 
+def extract_braced_arg(text: str, open_brace_idx: int) -> Tuple[str, int]:
+    """Return content inside balanced `{...}` starting at open_brace_idx and end index."""
+    if open_brace_idx >= len(text) or text[open_brace_idx] != "{":
+        return "", open_brace_idx
+    depth = 0
+    i = open_brace_idx
+    while i < len(text):
+        ch = text[i]
+        if ch == "\\" and i + 1 < len(text):
+            i += 2
+            continue
+        if ch == "{":
+            depth += 1
+        elif ch == "}":
+            depth -= 1
+            if depth == 0:
+                return text[open_brace_idx + 1 : i], i + 1
+        i += 1
+    return text[open_brace_idx + 1 :], len(text)
+
+
+def extract_caption_body(fig_block: str) -> str:
+    """Extract full LaTeX body of `\\caption[short]{full}` handling nested braces."""
+    m = re.search(r"\\caption\*?", fig_block)
+    if not m:
+        return ""
+    pos = m.end()
+    # Skip whitespace and optional [...] short caption.
+    while pos < len(fig_block) and fig_block[pos].isspace():
+        pos += 1
+    if pos < len(fig_block) and fig_block[pos] == "[":
+        depth = 0
+        while pos < len(fig_block):
+            if fig_block[pos] == "[":
+                depth += 1
+            elif fig_block[pos] == "]":
+                depth -= 1
+                if depth == 0:
+                    pos += 1
+                    break
+            pos += 1
+        while pos < len(fig_block) and fig_block[pos].isspace():
+            pos += 1
+    if pos < len(fig_block) and fig_block[pos] == "{":
+        body, _ = extract_braced_arg(fig_block, pos)
+        return body.strip()
+    return ""
+
+
+def detect_caption_panels(raw_caption: str) -> List[str]:
+    """Detect panel markers like (A), (B), (a), (b), \\textbf{a}, \\textbf{(A)}."""
+    found: List[str] = []
+    # 1. Explicit bold panel labels like \textbf{A}, \textbf{(a)}, \textbf{a.}
+    bold_panels = re.findall(
+        r"\\textbf\{\s*\(?([A-Ja-j])\)?[\.:]?\s*\}", raw_caption
+    )
+    # 2. Parenthesized single-letter panel markers like (A), (b), (A, B)
+    paren_panels = re.findall(
+        r"(?<![A-Za-z0-9])\(([A-Ja-j])\)(?=\s|[,.;:\-\u2013\u2014]|$)",
+        raw_caption,
+    )
+    # Keep distinct letters preserving order (case-normalized to uppercase).
+    candidates = bold_panels if bold_panels else paren_panels
+    for ch in candidates:
+        up = ch.upper()
+        if up not in found:
+            found.append(up)
+    # Avoid single-letter false positives like "(a)" unless explicitly bold or >=2 panels starting at A.
+    if not bold_panels and (len(found) < 2 or "A" not in found):
+        return []
+    return found
+
+
+def audit_figures(
+    tex_no_comments: str,
+    file_name: str,
+    max_panels: int = 6,
+) -> Dict[str, object]:
+    """Audit Main figures for Figure-Walk completeness, order, captions, and clutter."""
+    fig_re = re.compile(
+        r"\\begin\{figure\*?\}(.*?)\\end\{figure\*?\}", re.DOTALL
+    )
+    prose_only = strip_non_prose_envs(tex_no_comments)
+
+    # Record first line where each label is referenced in main prose.
+    first_prose_cite_line: Dict[str, int] = {}
+    for rm in REF_CMD_RE.finditer(prose_only):
+        line_no = prose_only[: rm.start()].count("\n") + 1
+        for key in (k.strip() for k in rm.group(1).split(",") if k.strip()):
+            if key not in first_prose_cite_line:
+                first_prose_cite_line[key] = line_no
+
+    figures: List[Dict[str, object]] = []
+    uncited_figures: List[Dict[str, object]] = []
+    overcrowded_figures: List[Dict[str, object]] = []
+    missing_bold_titles: List[Dict[str, object]] = []
+
+    for idx, fm in enumerate(fig_re.finditer(tex_no_comments), start=1):
+        fig_line = tex_no_comments[: fm.start()].count("\n") + 1
+        block = fm.group(1)
+        lm = LABEL_RE.search(block)
+        label = lm.group(1).strip() if lm else f"(unlabeled_fig_{idx})"
+        raw_cap = extract_caption_body(block)
+
+        # Check if caption begins with \textbf{...} declarative title.
+        has_bold = False
+        title_text = ""
+        bm = re.match(r"^\s*\\textbf\{", raw_cap)
+        if bm:
+            has_bold = True
+            bold_raw, _ = extract_braced_arg(raw_cap, bm.end() - 1)
+            title_text = clean_prose_fragment(bold_raw)
+        else:
+            clean_cap = clean_prose_fragment(raw_cap)
+            sents = split_sentences(clean_cap)
+            title_text = sents[0] if sents else clean_cap[:120]
+
+        panels = detect_caption_panels(raw_cap)
+        cite_line = first_prose_cite_line.get(label) if lm else None
+        entry: Dict[str, object] = {
+            "index": idx,
+            "file": file_name,
+            "line": fig_line,
+            "label": label,
+            "has_label": bool(lm),
+            "has_bold_title": has_bold,
+            "title": title_text[:140],
+            "panels": panels,
+            "panel_count": len(panels),
+            "first_cited_line": cite_line,
+        }
+        figures.append(entry)
+
+        if lm and cite_line is None:
+            uncited_figures.append(entry)
+        if len(panels) > max_panels:
+            overcrowded_figures.append(entry)
+        if raw_cap and not has_bold:
+            missing_bold_titles.append(entry)
+
+    # Check whether cited figures appear in prose in the same order they are defined.
+    out_of_order: List[Dict[str, object]] = []
+    max_cite_line = -1
+    prev_label = ""
+    for f in figures:
+        cl = f["first_cited_line"]
+        if cl is None:
+            continue
+        if int(cl) < max_cite_line:
+            out_of_order.append(
+                {
+                    "file": file_name,
+                    "label": f["label"],
+                    "first_cited_line": cl,
+                    "after_label": prev_label,
+                    "after_cited_line": max_cite_line,
+                }
+            )
+        else:
+            max_cite_line = int(cl)
+            prev_label = str(f["label"])
+
+    return {
+        "figures": figures,
+        "uncited_figures": uncited_figures,
+        "out_of_order_figures": out_of_order,
+        "overcrowded_figures": overcrowded_figures,
+        "missing_bold_titles": missing_bold_titles,
+    }
+
+
 def parse_build_logs(log_path: Optional[Path], blg_path: Optional[Path]) -> Dict[str, object]:
     """Parse LaTeX .log and Biber/BibTeX .blg for warnings and errors."""
     result: Dict[str, object] = {
@@ -642,6 +813,7 @@ def format_markdown_report(report: Dict[str, object]) -> str:
         f"| Hedge stacks / participial tails | {s['hedge_stack_count']} / {s['participial_tail_count']} | {'PASS' if (s['hedge_stack_count'] + s['participial_tail_count']) == 0 else 'P1 WARN'} |",
         f"| Decorative citation clusters (>={report['thresholds']['cluster_threshold']} keys) | {s['decorative_cluster_count']} | {'PASS' if s['decorative_cluster_count'] == 0 else 'P2 CHECK'} |",
         f"| Number-dump warnings (sentences / paragraphs) | {s['number_dump_sentences']} / {s['number_dump_paragraphs']} | {'PASS' if (s['number_dump_sentences'] + s['number_dump_paragraphs']) == 0 else 'P2 TRIAGE'} |",
+        f"| Figure-Walk checks (total; uncited / out-of-order / >{report['thresholds']['max_panels']} panels / no bold title) | {s['figure_count']}; {s['uncited_figures']} / {s['out_of_order_figures']} / {s['overcrowded_figures']} / {s['missing_bold_titles']} | {'PASS' if (s['uncited_figures'] + s['out_of_order_figures'] + s['overcrowded_figures']) == 0 else ('P1 UNCITED' if s['uncited_figures'] > 0 else 'P2 FIGURE')} |",
         f"| Cadence (mean ± SD words; % <15w) | {s['mean_sentence_words']} ± {s['sd_sentence_words']}; **{s['pct_short_under_15']}%** | {s['cadence_note']} |",
     ]
 
@@ -691,6 +863,27 @@ def format_markdown_report(report: Dict[str, object]) -> str:
                 f"- Paragraph `{dp['file']}:~{dp['approx_line']}` ({dp['numbers_per_100w']}/100w, {dp['number_count']} numbers in {dp['words']}w)"
             )
 
+    if report.get("figures"):
+        lines.append("\n### Figure-Walk Spine (Read Titles Alone to Test Main Story)")
+        for fig in report["figures"]:
+            p_str = f"{fig['panel_count']} panels [{', '.join(fig['panels'])}]" if fig["panel_count"] else "single/unlettered"
+            bold_flag = "bold title" if fig["has_bold_title"] else "NO bold title"
+            cite_flag = f"first cited L{fig['first_cited_line']}" if fig["first_cited_line"] else "**UNCITED**"
+            lines.append(
+                f"- `{fig['file']}:{fig['line']}` `{fig['label']}` ({p_str}, {bold_flag}, {cite_flag}) — *\"{fig['title']}\"*")
+        if report["out_of_order_figures"]:
+            lines.append("\n#### Out-of-Order First Figure Citations (P2)")
+            for o in report["out_of_order_figures"]:
+                lines.append(
+                    f"- `{o['label']}` first cited at L{o['first_cited_line']} before `{o['after_label']}` (L{o['after_cited_line']})"
+                )
+        if report["overcrowded_figures"]:
+            lines.append("\n#### Overcrowded Main Figures (Consider Moving Control Panels to SI)")
+            for ov in report["overcrowded_figures"]:
+                lines.append(
+                    f"- `{ov['label']}` has {ov['panel_count']} panels ({', '.join(ov['panels'])})"
+                )
+
     if report.get("build_logs"):
         bl = report["build_logs"]
         if bl["undefined_citations"] or bl["undefined_references"] or bl["blg_errors"] or bl["blg_warnings"]:
@@ -732,6 +925,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     parser.add_argument("--blg", help="Optional Biber/BibTeX .blg file to audit.")
     parser.add_argument("--check-unused", action="store_true", help="Report BibTeX keys unused in target files.")
     parser.add_argument("--cluster-threshold", type=int, default=4, help="Citation cluster size warning threshold (default: 4).")
+    parser.add_argument("--max-panels", type=int, default=6, help="Max panels per main figure before clutter warning (default: 6).")
     parser.add_argument("--exempt", default="", help="Comma-separated banned words to exempt for your field (e.g. 'landscape,robust').")
     parser.add_argument("--fingerprint", action="store_true", help="Compute author voice cadence baseline from target file(s).")
     parser.add_argument("--save-baseline", help="Save --fingerprint JSON output to this path.")
@@ -806,6 +1000,11 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     decorative_clusters: List[Dict[str, object]] = []
     number_dump_sentences: List[Dict[str, object]] = []
     number_dump_paragraphs: List[Dict[str, object]] = []
+    figures: List[Dict[str, object]] = []
+    uncited_figures: List[Dict[str, object]] = []
+    out_of_order_figures: List[Dict[str, object]] = []
+    overcrowded_figures: List[Dict[str, object]] = []
+    missing_bold_titles: List[Dict[str, object]] = []
     combined_prose_tex: List[str] = []
 
     for tp in target_paths:
@@ -851,6 +1050,13 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             dp["file"] = tp.name
             number_dump_paragraphs.append(dp)
 
+        fig_audit = audit_figures(clean_tex, tp.name, max_panels=args.max_panels)
+        figures.extend(fig_audit["figures"])
+        uncited_figures.extend(fig_audit["uncited_figures"])
+        out_of_order_figures.extend(fig_audit["out_of_order_figures"])
+        overcrowded_figures.extend(fig_audit["overcrowded_figures"])
+        missing_bold_titles.extend(fig_audit["missing_bold_titles"])
+
     agg_cadence = audit_prose_issues("\n\n".join(combined_prose_tex))["cadence"]
     missing_citations = sorted(k for k in cited_keys if k not in bib_keys) if bib_paths else []
     unused_bib_keys = sorted(k for k in bib_keys if k not in cited_keys) if (bib_paths and args.check_unused) else None
@@ -879,14 +1085,17 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     p0_count = len(missing_citations) + len(unresolved_refs)
     if build_logs:
         p0_count += len(build_logs["undefined_citations"]) + len(build_logs["undefined_references"])
-    p1_count = len(cliches) + len(hedge_stacks) + len(participial_tails)
+    p1_count = len(cliches) + len(hedge_stacks) + len(participial_tails) + len(uncited_figures)
 
     gate_status = "FAIL (P0 Blockers)" if p0_count > 0 else ("WARN (P1 Style/Clichés)" if p1_count > 0 else "PASS")
 
     report = {
         "mode": "audit",
         "files": [str(p) for p in target_paths],
-        "thresholds": {"cluster_threshold": args.cluster_threshold},
+        "thresholds": {
+            "cluster_threshold": args.cluster_threshold,
+            "max_panels": args.max_panels,
+        },
         "summary": {
             "gate_status": gate_status,
             "p0_blockers": p0_count,
@@ -900,6 +1109,11 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             "decorative_cluster_count": len(decorative_clusters),
             "number_dump_sentences": len(number_dump_sentences),
             "number_dump_paragraphs": len(number_dump_paragraphs),
+            "figure_count": len(figures),
+            "uncited_figures": len(uncited_figures),
+            "out_of_order_figures": len(out_of_order_figures),
+            "overcrowded_figures": len(overcrowded_figures),
+            "missing_bold_titles": len(missing_bold_titles),
             "mean_sentence_words": agg_cadence["mean_sentence_words"],
             "sd_sentence_words": agg_cadence["sd_sentence_words"],
             "pct_short_under_15": agg_cadence["pct_short_under_15"],
@@ -916,6 +1130,11 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         "decorative_clusters": decorative_clusters,
         "number_dump_sentences": number_dump_sentences,
         "number_dump_paragraphs": number_dump_paragraphs,
+        "figures": figures,
+        "uncited_figures": uncited_figures,
+        "out_of_order_figures": out_of_order_figures,
+        "overcrowded_figures": overcrowded_figures,
+        "missing_bold_titles": missing_bold_titles,
         "build_logs": build_logs,
         "unused_bib_keys": unused_bib_keys,
     }

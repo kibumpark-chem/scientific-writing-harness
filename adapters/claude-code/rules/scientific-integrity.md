@@ -8,9 +8,13 @@ These rules apply across all manuscript writing, auditing, and editing tasks whe
 * Every quantitative claim in `.tex` files must trace to either a local result/data file (check the active repo's `AGENTS.md` for data paths, or search `./results/` and `../results/`) or an explicit verified entry in the project's `.bib` file(s).
 * Never emit decorative citation clusters (e.g., dumping 4+ unverified references at the end of a generic claim). Every cited key must specifically ground the claim it is attached to.
 
-## 2. Narrative Backbone & Main-vs-Supplementary Evidence Triage
+## 2. Narrative Backbone, Figure-First Spine & Main-vs-Supplementary Triage
 * **Backbone story first:** Every section must advance one clear conceptual spine (*Question -> Core Mechanism/Insight -> Decisive Evidence -> Why It Matters*). Every paragraph must earn its place on that spine.
-* **No number dumping:** Never prove a claim by reciting tables, figures, or exhaustive test statistics row-by-row in main-text prose. Report only the 1–2 decisive, load-bearing quantities (with uncertainty and comparison scale) that establish the point, and immediately explain what they mean scientifically.
+* **Figure-Walk principle:** A reader must be able to reconstruct the manuscript's complete main backbone story *solely by following the Main figures and their panels in sequence* (reading panel progression, bold takeaway titles, and captions without reading body paragraphs).
+  * Main figures hold only story-advancing, load-bearing panels (typically 2–5 panels per figure). Move routine negative controls, parameter sweeps, secondary ablations, and diagnostic plots to Supplementary Figures / Appendices.
+  * Every Main figure caption opens with a **bold declarative takeaway title** (not a dry descriptive label), walks panels in logical order, and stays self-contained (conditions, sample sizes, and error-bar definitions).
+  * Cite Main figures and panels in sequential order in the prose, and ensure zero orphan (uncited) figures or panels.
+* **No number dumping:** Never prove a claim by reciting tables, figures, or exhaustive test statistics row-by-row in main-text prose. Report only the 1–2 decisive, load-bearing quantities (with uncertainty and comparison scale) that establish the point, immediately explain what they mean scientifically, and point to the corresponding figure panel or table.
 * **Main vs. Supplementary/Appendix discipline:** Keep the main text clear, readable, and focused on core discoveries. Route secondary ablations, sensitivity sweeps, routine negative controls, exhaustive pairwise comparisons, and minor robustness checks to Supplementary Information / Appendices, retaining only a concise one-phrase main-text pointer (e.g., *"This trend held across all parameter controls (Appendix A; Table S2)."*). Moving minor tests to SI preserves full rigor without cluttering the main narrative.
 
 ## 3. Epistemic Calibration & Novelty Without Hype

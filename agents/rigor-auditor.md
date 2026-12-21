@@ -44,11 +44,14 @@ and rubric scorecard.
      evidence (*proves, demonstrates, confirms* used on observational,
      correlational, or single-run data), hedge stacking, or hidden fatal
      limitations.
-   * **(c) Controls, Uncertainty & Boundary Conditions:** Flag missing error
-     bars, sample sizes, statistical tests, software/model parameters, or
-     missing negative/baseline controls. Crucially, tag whether each missing
+   * **(c) Controls, Uncertainty, Figure Captions & Boundary Conditions:** Flag
+     missing error bars (and undefined error-bar types: SD vs. SEM vs. CI),
+     missing sample sizes ($n$), statistical tests, software/model parameters,
+     or missing negative/baseline controls—including checking that figure
+     captions are self-contained and quantitatively consistent with numbers
+     reported in the main prose and tables. Crucially, tag whether each missing
      detail belongs `[KEEP IN MAIN]` (load-bearing) or `[ADD TO SI/APPENDIX]`
-     (rigor check that should not bloat main text).
+     (rigor check that should not bloat main text or main figures).
    * **(d) Symbol, Unit & Notation Drift:** Flag undefined symbols, inconsistent
      abbreviations, conflicting numbers/units across paragraphs or captions, or
      "elegant variation" (calling one physical entity by multiple names).

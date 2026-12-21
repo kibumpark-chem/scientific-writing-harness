@@ -179,6 +179,44 @@ class ScoreTexTests(unittest.TestCase):
             self.assertEqual(data["status"], "FAIL")
             self.assertEqual(data["changes"]["citations"]["dropped"], ["k2"])
 
+    def test_figure_walk_audit_checks(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tex = pathlib.Path(tmp) / "figs.tex"
+            tex.write_text(
+                r"""
+We first discuss the second figure (\Cref{fig:two}) before returning to the
+first figure (\Cref{fig:one}).
+
+\begin{figure}[tbp]
+  \caption{\textbf{First bold assertion.} (A) Setup. (B) Result.}
+  \label{fig:one}
+\end{figure}
+
+\begin{figure}[tbp]
+  \caption{Descriptive label without bold title. (A) a (B) b (C) c (D) d (E) e (F) f (G) g.}
+  \label{fig:two}
+\end{figure}
+
+\begin{figure}[tbp]
+  \caption{\textbf{Orphan figure never cited in text.}}
+  \label{fig:orphan}
+\end{figure}
+""",
+                encoding="utf-8",
+            )
+            proc = self._run_scorer(str(tex), "--format", "json")
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            data = json.loads(proc.stdout)
+            self.assertEqual(data["summary"]["figure_count"], 3)
+            self.assertEqual(data["summary"]["uncited_figures"], 1)
+            self.assertEqual(data["uncited_figures"][0]["label"], "fig:orphan")
+            self.assertEqual(data["summary"]["out_of_order_figures"], 1)
+            self.assertEqual(data["summary"]["overcrowded_figures"], 1)
+            self.assertEqual(data["overcrowded_figures"][0]["label"], "fig:two")
+            self.assertEqual(data["summary"]["missing_bold_titles"], 1)
+            self.assertEqual(data["figures"][0]["panels"], ["A", "B"])
+            self.assertTrue(data["figures"][0]["has_bold_title"])
+
 
 class AdapterAndInstallerTests(unittest.TestCase):
     """Validate cross-agent compatibility adapters and install.py."""

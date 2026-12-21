@@ -40,6 +40,13 @@ story without fabricating a single fact or drowning the main text in raw numbers
 * **Zero Fabrication:** Use *only* facts, metrics, parameters, sample sizes,
   and citation keys present in the user's notes, local data files, or `.bib`
   entries. Insert `\todo{[VERIFY: specific missing detail]}` for any gap.
+* **Figure-First Backbone & Caption Craft:** Anchor each Results paragraph to
+  its corresponding Main Figure panel(s) in sequential order (`Fig. 1A -> 1B ->
+  ...`), interpreting what each panel proves rather than narrating axes or bar
+  heights. When drafting or refining captions, open with a **bold declarative
+  takeaway title** (`\textbf{...}`), walk panels in logical order, include
+  essential sample sizes/error-bar definitions so the figure stands alone, and
+  route routine control panels to the Suggested SI/Appendix Box.
 * **No Number Dumping:** Never recite tables or figure panels row-by-row.
   Include only the 1–2 decisive quantities (with uncertainty and units) that
   anchor each claim, immediately explaining what they mean scientifically.
