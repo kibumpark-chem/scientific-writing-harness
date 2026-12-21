@@ -2,6 +2,12 @@
   "name": "scientific-writing",
   "displayName": "Scientific Writing Harness",
   "version": "0.1.0",
+  "author": {
+    "name": "kibumpark-chem",
+    "url": "https://github.com/kibumpark-chem"
+  },
+  "homepage": "https://github.com/kibumpark-chem/scientific-writing-harness",
+  "repository": "https://github.com/kibumpark-chem/scientific-writing-harness",
   "description": "Portable multi-agent scientific manuscript harness with narrative-first drafting, Main-vs-Supplementary evidence triage, read-only adversarial/editorial auditing, voice-calibrated de-AI editing, and deterministic LaTeX/BibTeX verification.",
   "suggestedPrompts": [
     "Build a narrative storyline contract for this chapter before drafting",

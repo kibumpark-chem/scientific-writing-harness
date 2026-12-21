@@ -35,7 +35,7 @@ This plugin enforces **high-impact editorial discipline** through **tool-isolate
 
 | Platform | Support | Install Command |
 | :--- | :--- | :--- |
-| **Google Antigravity** (App, CLI, VS Code Extension, Remote-SSH) | Native plugin (root `plugin.json`) | `git clone https://github.com/<your-username>/<repo-name>.git ~/.gemini/config/plugins/scientific-writing` |
+| **Google Antigravity** (App, CLI, VS Code Extension, Remote-SSH) | Native plugin (root `plugin.json`) | `git clone https://github.com/kibumpark-chem/scientific-writing-harness.git ~/.gemini/config/plugins/scientific-writing` |
 | **Claude Code** | Full (5 tool-isolated subagents + 7 skills + `.claude/rules/`) | `python install.py --target claude-code` *(add `--project <repo>` for local install)* |
 | **OpenAI Codex** | Full (7 skills + `AGENTS.md` guardrails + agent protocols) | `python install.py --target codex` *(add `--project <repo>` for local install)* |
 | **Cursor** | Full (`.cursor/rules/*.mdc` + `.agents/skills/`) | `python install.py --target cursor --project <repo>` |
@@ -47,9 +47,9 @@ This plugin enforces **high-impact editorial discipline** through **tool-isolate
 Clone directly into Antigravity's global plugins directory (works on Linux, macOS, Windows, and **VS Code Remote-SSH** HPC clusters):
 
 ```bash
-git clone https://github.com/<your-username>/<repo-name>.git ~/.gemini/config/plugins/scientific-writing
+git clone https://github.com/kibumpark-chem/scientific-writing-harness.git ~/.gemini/config/plugins/scientific-writing
 ```
-*(Or via the Antigravity CLI: `agy plugin install https://github.com/<your-username>/<repo-name>`.)*
+*(Or via the Antigravity CLI: `agy plugin install https://github.com/kibumpark-chem/scientific-writing-harness`.)*
 
 Reload your VS Code / Antigravity window and all 7 slash commands are immediately available in **every** repository. Update anytime with:
 ```bash
@@ -59,8 +59,8 @@ git -C ~/.gemini/config/plugins/scientific-writing pull
 ### Option 2: Claude Code, OpenAI Codex, or Cursor
 Clone the repo anywhere, then run the zero-dependency installer:
 ```bash
-git clone https://github.com/<your-username>/<repo-name>.git
-cd <repo-name>
+git clone https://github.com/kibumpark-chem/scientific-writing-harness.git
+cd scientific-writing-harness
 
 # Claude Code (global ~/.claude/, or pass --project /path/to/paper)
 python install.py --target claude-code
