@@ -36,8 +36,8 @@ This plugin enforces **high-impact editorial discipline** through **tool-isolate
 | Platform | Support | Install Command |
 | :--- | :--- | :--- |
 | **Google Antigravity** (App, CLI, VS Code Extension, Remote-SSH) | Native plugin (root `plugin.json`) | `git clone https://github.com/kibumpark-chem/scientific-writing-harness.git ~/.gemini/config/plugins/scientific-writing` |
-| **Claude Code** | Full (5 tool-isolated subagents + 7 skills + `.claude/rules/`) | `python install.py --target claude-code` *(add `--project <repo>` for local install)* |
-| **OpenAI Codex** | Full (7 skills + `AGENTS.md` guardrails + agent protocols) | `python install.py --target codex` *(add `--project <repo>` for local install)* |
+| **Claude Code** | Full (5 tool-isolated subagents + 8 skills + `.claude/rules/`) | `python install.py --target claude-code` *(add `--project <repo>` for local install)* |
+| **OpenAI Codex** | Full (8 skills + `AGENTS.md` guardrails + agent protocols) | `python install.py --target codex` *(add `--project <repo>` for local install)* |
 | **Cursor** | Full (`.cursor/rules/*.mdc` + `.agents/skills/`) | `python install.py --target cursor --project <repo>` |
 | **Standalone CLI / CI** | Full (`score_tex.py` stdlib-only Python 3.8+) | `python skills/bib-and-data-sync/scripts/score_tex.py draft.tex --bib refs.bib` |
 
@@ -51,7 +51,7 @@ git clone https://github.com/kibumpark-chem/scientific-writing-harness.git ~/.ge
 ```
 *(Or via the Antigravity CLI: `agy plugin install https://github.com/kibumpark-chem/scientific-writing-harness`.)*
 
-Reload your VS Code / Antigravity window and all 7 slash commands are immediately available in **every** repository. Update anytime with:
+Reload your VS Code / Antigravity window and all 8 slash commands are immediately available in **every** repository. Update anytime with:
 ```bash
 git -C ~/.gemini/config/plugins/scientific-writing pull
 ```
@@ -94,6 +94,7 @@ Copy [templates/AGENTS.project.template.md](templates/AGENTS.project.template.md
 | Slash Command | Subagent(s) | Purpose | Modifies `.tex`? |
 | :--- | :--- | :--- | :---: |
 | `/story-architect` | *(coordinator)* | Build a plain-text `storyline.md` **Figure-Panel Backbone Map** + paragraph contract before drafting | No (writes `storyline.md`) |
+| `/abstract-architect` | `narrative-editor`, `rigor-auditor`, `science-drafter` | Draft or audit high-altitude **5-beat abstracts** (1–3 key numbers max, zero number-dumping or jargon bloat) | Only if asked |
 | `/science-drafter` | `science-drafter` | Draft grounded LaTeX main text + separate Suggested SI/Appendix box | Only if asked |
 | `/rigor-auditor` | `rigor-auditor` *(read-only)* | Run Tier-1 `score_tex.py` + Reviewer 2 audit (grounding, controls, caption stats, overclaims, notation, tense) | **Never** |
 | `/narrative-editor` | `narrative-editor` *(read-only)* | Senior Editor audit (**Figure-Walk Test**, backbone spine, novelty contrast, Main-vs-SI text & panel triage) | **Never** |
@@ -120,10 +121,13 @@ python skills/bib-and-data-sync/scripts/score_tex.py draft.tex --bib references.
 # 4. Exempt domain-specific terminology for your field
 python skills/bib-and-data-sync/scripts/score_tex.py draft.tex --bib references.bib --exempt landscape,robust
 
-# 5. Verify an edit did not drop any \cite, \ref, \label, \qty, \unit, or \ce macro
+# 5. Audit an abstract for word cap, high-altitude number budget (<=4 numbers, <=2/sent), and acronym density
+python skills/bib-and-data-sync/scripts/score_tex.py abstract.tex --abstract --max-words 250
+
+# 6. Verify an edit did not drop any \cite, \ref, \label, \qty, \unit, or \ce macro
 python skills/bib-and-data-sync/scripts/score_tex.py --diff-check before.tex after.tex
 
-# 6. Run the automated plugin & scorer test suite
+# 7. Run the automated plugin & scorer test suite
 python -m unittest discover -s tests -v
 ```
 
@@ -153,7 +157,8 @@ scientific-writing/
 │   ├── README.md
 │   ├── claude-code/                    # Claude Code agents (Read/Edit/Bash), rules & CLAUDE.md snippet
 │   └── cursor/                         # Cursor .mdc rules (alwaysApply / globs)
-├── skills/                             # 7 cross-agent slash-command & orchestrator skills
+├── skills/                             # 8 cross-agent slash-command & orchestrator skills
+│   ├── abstract-architect/SKILL.md
 │   ├── story-architect/SKILL.md
 │   ├── science-drafter/SKILL.md
 │   ├── rigor-auditor/SKILL.md
@@ -165,8 +170,9 @@ scientific-writing/
 │   └── manuscript-pipeline/SKILL.md
 ├── templates/
 │   ├── AGENTS.project.template.md      # Per-project adapter template
+│   ├── abstract.template.md            # 5-beat high-altitude abstract blueprint
 │   ├── voice-exemplar.template.md      # Author voice exemplar template
-│   └── storyline.template.md           # Pre-draft paragraph contract template
+│   └── storyline.template.md           # Pre-draft figure-panel & paragraph contract template
 ├── examples/
 │   ├── sample_draft.tex                # Synthetic demo file for testing score_tex.py
 │   └── sample_refs.bib

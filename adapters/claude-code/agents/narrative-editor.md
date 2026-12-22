@@ -63,9 +63,15 @@ and must never modify `.tex` files.
      clearly contrasts what prior approaches assumed or missed vs. the advance
      here—without hollow hype adjectives (*groundbreaking, revolutionary*) and
      without timid over-hedging that buries the contribution.
-   * **(e) Cohesion & Readability (Given -> New Flow):** Check sentence-to-
-     sentence links (known context at start, new takeaway in the end stress
-     position), paragraph transitions, and overall flow.
+   * **(e) Cohesion, Abstract Altitude & Readability (Given -> New Flow):**
+     Check sentence-to-sentence links (known context at start, new takeaway in
+     the end stress position), paragraph transitions, and overall flow. When
+     auditing an **Abstract**, verify the 5-Beat Backbone Arc (*Broad Context ->
+     Specific Gap -> Approach/Mechanism -> 1–3 Decisive Headline Findings ->
+     Broader Significance*), enforce high conceptual altitude (flag micro-
+     methods, routine controls, dense acronyms, or >3–4 inline numbers as
+     `[CUT FROM ABSTRACT]`), and confirm a non-specialist scientist can grasp
+     the full message in one pass.
 
 ## Required Output Format
 1. **Figure-Walk Verdict (`PASS / GAPS / CLUTTERED`):** Reconstruct the story

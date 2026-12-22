@@ -17,6 +17,7 @@ Run before and after prose edits. Zero LLM subjectivity.
 | Decorative citation clusters (`≥ 4` keys in one `\cite*` command) | Flagged for claim-specificity check | **P2 Warning** |
 | Number-density clutter (`≥ 4` raw numbers in one main-text sentence or `> 6` per 100 words in prose) | Flagged for Main-vs-SI triage | **P2 Warning** |
 | Figure-Walk integrity (`\begin{figure}` audit) | 0 uncited figures (`P1`); sequential first-citation order, `<= 6` panels per main figure, and bold `\textbf{}` caption title (`P2`) | **P1 / P2** |
+| Abstract altitude & budget (`--abstract`) | Within word cap (`--max-words`, default 250; 350 for dissertations), `<= 4` total inline numbers (`<= 2` per sentence), `<= 5` distinct acronyms, 0 banned clichés | **P1 / P2** |
 | Sentence rhythm & voice alignment | ≥ 30% sentences < 15 words (or within ±20% of author `--fingerprint`) | **P2 Warning** |
 | Macro preservation diff (`--diff-check`) | 0 unintended drops/mutations of `\cite*`, `\ref`, `\label`, `\qty`, `\unit`, `\ce` | **P0 Blocker** |
 | LaTeX `.log` / `.blg` check (when build logs exist) | 0 undefined citations, 0 undefined references | **P0 Blocker** |
@@ -54,7 +55,7 @@ Auditors score each target section on **0–5** per dimension.
 
 Adjust Dimension 2 & Dimension 3 expectations by manuscript section:
 
-* **Abstract:** Context -> Specific Knowledge Gap -> Approach -> 1–2 Quantitative Headline Findings -> Significance/Novelty. No background padding or minor control lists.
+* **Abstract (5-Beat High-Altitude Profile):** *Broad Context (1–2 sentences) -> Specific Knowledge Gap (1 sentence) -> Core Approach & Mechanistic Advance (1–2 sentences) -> Decisive Headline Evidence (at most 1–3 load-bearing key numbers; never dump condition-by-condition stats or micro-methods) -> Novelty & Broader Significance (1–2 sentences)*. Must stay self-contained, accessible to readers outside the immediate sub-specialty (minimal acronyms), faithful to Results without overclaiming, and within target word limits (~150–250 words for journals; ≤ 350 words for dissertations).
 * **Introduction:** Crisp funnel (*Established Context -> Specific Tension/Gap -> Why Prior Approaches Fall Short -> Concrete Objective/Approach -> Preview of Core Advance*). Present tense for established facts; avoid dumping Results prematurely.
 * **Methods / Theory:** Reproducibility-first (*software versions, force fields/hyperparameters, statistical tests, sample sizes, convergence criteria*). Passive voice is acceptable here; precision overrides brevity. Move exhaustive derivations/parameter tables to Appendix/SI if they break flow.
 * **Results:** *Claim/Question -> Decisive Quantitative Evidence (1–2 headline numbers + uncertainty, anchored to sequential Main figure panels) -> Physical/Biological Interpretation -> Concise Pointer to Controls in SI/Appendix*. Minimal speculation; never narrate figure panels bar-by-bar.

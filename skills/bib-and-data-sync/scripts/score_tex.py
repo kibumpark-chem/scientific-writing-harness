@@ -8,6 +8,7 @@ clutter, author voice cadence, LaTeX build logs, and macro preservation.
 
 Usage examples:
   python score_tex.py chapters/introduction.tex --bib references.bib --project-root .
+  python score_tex.py frontmatter/abstract.tex --abstract --max-words 350
   python score_tex.py chapters/introduction.tex --bib references.bib --log main.log --blg main.blg
   python score_tex.py --fingerprint chapters/introduction.tex --save-baseline .voice-fingerprint.json
   python score_tex.py chapters/draft.tex --baseline .voice-fingerprint.json --bib references.bib
@@ -679,6 +680,137 @@ def audit_figures(
     }
 
 
+ABSTRACT_ENV_RE = re.compile(
+    r"\\begin\{abstract\}(.*?)\\end\{abstract\}", re.DOTALL
+)
+
+ACRONYM_RE = re.compile(r"\b[A-Z]{2,}(?:-[A-Z0-9]+)?\b")
+IGNORED_ACRONYMS = {"MATH", "REFNUM", "BIOID", "II", "III", "IV", "VI", "VII", "VIII", "IX", "XI"}
+
+
+def run_abstract_audit(
+    target_paths: Sequence[Path],
+    max_words: int = 250,
+    max_numbers: int = 4,
+    max_nums_per_sentence: int = 2,
+    max_acronyms: int = 5,
+    exempt_words: Optional[Set[str]] = None,
+) -> Dict[str, object]:
+    """Run strict high-altitude deterministic audit tailored to scientific abstracts."""
+    chunks: List[str] = []
+    extracted_env = False
+    for tp in target_paths:
+        raw = strip_comments(tp.read_text(encoding="utf-8", errors="replace"))
+        am = ABSTRACT_ENV_RE.search(raw)
+        if am:
+            chunks.append(am.group(1))
+            extracted_env = True
+        else:
+            chunks.append(raw)
+
+    abstract_tex = "\n\n".join(chunks)
+    cites_in_abstract, _ = extract_citations(abstract_tex)
+    todos = [
+        {"line": abstract_tex[: m.start()].count("\n") + 1, "text": m.group(1).strip()}
+        for m in TODO_RE.finditer(abstract_tex)
+    ]
+
+    prose_clean = clean_prose_fragment(strip_non_prose_envs(abstract_tex))
+    words = re.findall(r"[A-Za-z0-9'-]+", prose_clean)
+    word_count = len(words)
+    sents = split_sentences(prose_clean)
+    sent_lengths = [len(re.findall(r"[A-Za-z0-9'-]+", s)) for s in sents]
+
+    all_numbers = count_prose_numbers(prose_clean)
+    dense_sentences: List[Dict[str, object]] = []
+    for idx, s in enumerate(sents, start=1):
+        s_nums = count_prose_numbers(s)
+        if len(s_nums) > max_nums_per_sentence:
+            dense_sentences.append(
+                {
+                    "sentence_index": idx,
+                    "number_count": len(s_nums),
+                    "numbers": s_nums,
+                    "sentence": s[:180] + ("..." if len(s) > 180 else ""),
+                }
+            )
+
+    # Distinct acronyms in prose (preserve first-seen order).
+    acronyms: List[str] = []
+    for m in ACRONYM_RE.finditer(prose_clean):
+        tok = m.group(0)
+        if tok in IGNORED_ACRONYMS or tok in acronyms:
+            continue
+        acronyms.append(tok)
+
+    prose_audit = audit_prose_issues(
+        abstract_tex,
+        max_nums_per_sentence=max_nums_per_sentence + 1,
+        exempt_words=exempt_words,
+    )
+
+    over_word_limit = word_count > max_words
+    number_dump = (len(all_numbers) > max_numbers) or (len(dense_sentences) > 0)
+    acronym_overload = len(acronyms) > max_acronyms
+
+    p1_issues = (
+        int(over_word_limit)
+        + int(number_dump)
+        + len(prose_audit["cliches"])
+        + len(prose_audit["hedge_stacks"])
+        + len(prose_audit["participial_tails"])
+    )
+    gate_status = "WARN (Tighten Abstract)" if p1_issues > 0 else "PASS"
+
+    mean_len = round(statistics.mean(sent_lengths), 2) if sent_lengths else 0.0
+    sd_len = round(statistics.stdev(sent_lengths), 2) if len(sent_lengths) >= 2 else 0.0
+    pct_short = (
+        round(100.0 * sum(1 for x in sent_lengths if x < 15) / len(sent_lengths), 1)
+        if sent_lengths
+        else 0.0
+    )
+
+    return {
+        "mode": "abstract",
+        "files": [str(p) for p in target_paths],
+        "extracted_abstract_env": extracted_env,
+        "thresholds": {
+            "max_words": max_words,
+            "max_numbers": max_numbers,
+            "max_nums_per_sentence": max_nums_per_sentence,
+            "max_acronyms": max_acronyms,
+        },
+        "summary": {
+            "gate_status": gate_status,
+            "p1_warnings": p1_issues,
+            "word_count": word_count,
+            "over_word_limit": over_word_limit,
+            "sentence_count": len(sents),
+            "mean_sentence_words": mean_len,
+            "sd_sentence_words": sd_len,
+            "pct_short_under_15": pct_short,
+            "total_numbers": len(all_numbers),
+            "number_dump": number_dump,
+            "dense_sentence_count": len(dense_sentences),
+            "acronym_count": len(acronyms),
+            "acronym_overload": acronym_overload,
+            "citations_in_abstract": len(cites_in_abstract),
+            "todo_count": len(todos),
+            "cliche_count": len(prose_audit["cliches"]),
+            "hedge_stack_count": len(prose_audit["hedge_stacks"]),
+            "participial_tail_count": len(prose_audit["participial_tails"]),
+        },
+        "numbers": all_numbers,
+        "dense_sentences": dense_sentences,
+        "acronyms": acronyms,
+        "citations_in_abstract": cites_in_abstract,
+        "todos": todos,
+        "cliches": prose_audit["cliches"],
+        "hedge_stacks": prose_audit["hedge_stacks"],
+        "participial_tails": prose_audit["participial_tails"],
+    }
+
+
 def parse_build_logs(log_path: Optional[Path], blg_path: Optional[Path]) -> Dict[str, object]:
     """Parse LaTeX .log and Biber/BibTeX .blg for warnings and errors."""
     result: Dict[str, object] = {
@@ -782,6 +914,56 @@ def format_markdown_report(report: Dict[str, object]) -> str:
                     lines.append(f"- **DROPPED `{cat}`:** {', '.join(f'`{x}`' for x in ch['dropped'])}")
                 if ch["added"]:
                     lines.append(f"- Added `{cat}`: {', '.join(f'`{x}`' for x in ch['added'])}")
+        return "\n".join(lines)
+
+    if report.get("mode") == "abstract":
+        s = report["summary"]
+        t = report["thresholds"]
+        word_gate = "PASS" if not s["over_word_limit"] else f"P1 OVER (max {t['max_words']})"
+        num_gate = (
+            "PASS"
+            if not s["number_dump"]
+            else f"P1 NUMBER DUMP (max {t['max_numbers']} total, {t['max_nums_per_sentence']}/sent)"
+        )
+        acr_gate = "PASS" if not s["acronym_overload"] else f"P2 JARGON (max {t['max_acronyms']})"
+        cliche_gate = (
+            "PASS"
+            if (s["cliche_count"] + s["hedge_stack_count"] + s["participial_tail_count"]) == 0
+            else "P1 WARN"
+        )
+        lines = [
+            f"## Tier-1 Abstract Scorecard: **{s['gate_status']}**",
+            f"- Target file(s): {', '.join(f'`{f}`' for f in report['files'])}",
+            "",
+            "| Check | Count / Value | Budget / Gate |",
+            "| :--- | :--- | :--- |",
+            f"| Word count | **{s['word_count']}** ({s['sentence_count']} sentences) | {word_gate} |",
+            f"| Inline key numbers (total / dense sentences) | **{s['total_numbers']}** / {s['dense_sentence_count']} | {num_gate} |",
+            f"| Distinct acronyms | {s['acronym_count']} | {acr_gate} |",
+            f"| Citations in abstract | {s['citations_in_abstract']} | {'PASS' if s['citations_in_abstract'] == 0 else 'P2 CHECK VENUE'} |",
+            f"| Unresolved `\\todo` markers | {s['todo_count']} | {'PASS' if s['todo_count'] == 0 else 'P1 INFO'} |",
+            f"| Banned clichés / hedge stacks / participial tails | {s['cliche_count']} / {s['hedge_stack_count']} / {s['participial_tail_count']} | {cliche_gate} |",
+            f"| Cadence (mean ± SD words; % <15w) | {s['mean_sentence_words']} ± {s['sd_sentence_words']}; **{s['pct_short_under_15']}%** | info |",
+        ]
+        if report["numbers"]:
+            lines.append(f"\n- **Inline numbers detected:** {', '.join(f'`{n}`' for n in report['numbers'])}")
+        if report["dense_sentences"]:
+            lines.append("\n### Abstract Number-Dense Sentences (Simplify to Headline Contrast)")
+            for ds in report["dense_sentences"]:
+                lines.append(
+                    f"- Sentence {ds['sentence_index']} ({ds['number_count']} numbers: {', '.join(ds['numbers'])}) — *\"{ds['sentence']}\"*")
+        if report["acronyms"]:
+            lines.append(f"\n- **Distinct acronyms detected ({len(report['acronyms'])}):** {', '.join(f'`{a}`' for a in report['acronyms'])}")
+        if report["cliches"]:
+            lines.append("\n### Banned Clichés / Filler Hits")
+            for h in report["cliches"]:
+                lines.append(f"- Line {h['line']} **`{h['match']}`** ({h['note']}) — *\"{h['snippet']}\"*")
+        if report["hedge_stacks"] or report["participial_tails"]:
+            lines.append("\n### Hedge Stacks & Participial Tails")
+            for h in report["hedge_stacks"]:
+                lines.append(f"- Line {h['line']} hedge stack **`{h['match']}`**")
+            for h in report["participial_tails"]:
+                lines.append(f"- Line {h['line']} participial tail **`{h['match']}`**")
         return "\n".join(lines)
 
     if report.get("mode") == "fingerprint":
@@ -926,6 +1108,10 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     parser.add_argument("--check-unused", action="store_true", help="Report BibTeX keys unused in target files.")
     parser.add_argument("--cluster-threshold", type=int, default=4, help="Citation cluster size warning threshold (default: 4).")
     parser.add_argument("--max-panels", type=int, default=6, help="Max panels per main figure before clutter warning (default: 6).")
+    parser.add_argument("--abstract", action="store_true", help="Run strict high-altitude Abstract audit (word cap, <=4 inline numbers, <=2/sentence, acronym density).")
+    parser.add_argument("--max-words", type=int, default=250, help="Word-count limit in --abstract mode (default: 250; use 350 for dissertations).")
+    parser.add_argument("--max-abstract-numbers", type=int, default=4, help="Max total inline numbers in --abstract mode (default: 4).")
+    parser.add_argument("--max-abstract-acronyms", type=int, default=5, help="Max distinct acronyms in --abstract mode (default: 5).")
     parser.add_argument("--exempt", default="", help="Comma-separated banned words to exempt for your field (e.g. 'landscape,robust').")
     parser.add_argument("--fingerprint", action="store_true", help="Compute author voice cadence baseline from target file(s).")
     parser.add_argument("--save-baseline", help="Save --fingerprint JSON output to this path.")
@@ -962,7 +1148,25 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         print(f"Error: file(s) not found: {', '.join(missing_files)}", file=sys.stderr)
         return 2
 
-    # Mode 2: Author Voice Fingerprinting
+    # Mode 2: Strict High-Altitude Abstract Audit
+    if args.abstract:
+        exempt_set = {w.strip().lower() for w in args.exempt.split(",") if w.strip()}
+        abs_report = run_abstract_audit(
+            target_paths,
+            max_words=args.max_words,
+            max_numbers=args.max_abstract_numbers,
+            max_acronyms=args.max_abstract_acronyms,
+            exempt_words=exempt_set,
+        )
+        if args.format == "json":
+            print(json.dumps(abs_report, indent=2))
+        else:
+            print(format_markdown_report(abs_report))
+        if args.strict and abs_report["summary"]["p1_warnings"] > 0:
+            return 1
+        return 0
+
+    # Mode 3: Author Voice Fingerprinting
     if args.fingerprint:
         combined_tex = "\n\n".join(
             strip_comments(p.read_text(encoding="utf-8", errors="replace"))

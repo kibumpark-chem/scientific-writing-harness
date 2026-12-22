@@ -49,7 +49,7 @@ class PluginManifestTests(unittest.TestCase):
 
     def test_skills_frontmatter_matches_folder(self) -> None:
         skill_files = sorted((PLUGIN_ROOT / "skills").glob("*/SKILL.md"))
-        self.assertGreaterEqual(len(skill_files), 7)
+        self.assertGreaterEqual(len(skill_files), 8)
         for sf in skill_files:
             txt = sf.read_text(encoding="utf-8")
             m = re.match(r"^---\r?\n(.*?)\r?\n---", txt, re.S)
@@ -216,6 +216,57 @@ first figure (\Cref{fig:one}).
             self.assertEqual(data["summary"]["missing_bold_titles"], 1)
             self.assertEqual(data["figures"][0]["panels"], ["A", "B"])
             self.assertTrue(data["figures"][0]["has_bold_title"])
+
+    def test_abstract_mode_catches_number_dump_and_passes_clean_abstract(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            bad_abs = pathlib.Path(tmp) / "bad_abs.tex"
+            bad_abs.write_text(
+                r"""
+\begin{abstract}
+Cells require protein folding across complex pathways. However, kinetic traps
+limit autonomous folding in vivo. Here we apply ABC, DEF, GHI, JKL, MNO, and
+PQR analysis across six conditions. We observed yields of 12.1\%, 24.5\%,
+38.9\%, 51.2\%, and 74.8\% at 298 K across 120 trials.\cite{smith2022folding}
+This study delves into intricate mechanisms.
+\end{abstract}
+""",
+                encoding="utf-8",
+            )
+            proc = self._run_scorer(
+                str(bad_abs), "--abstract", "--max-words", "60", "--strict", "--format", "json"
+            )
+            self.assertEqual(proc.returncode, 1)
+            data = json.loads(proc.stdout)
+            self.assertTrue(data["extracted_abstract_env"])
+            self.assertTrue(data["summary"]["number_dump"])
+            self.assertGreater(data["summary"]["total_numbers"], 4)
+            self.assertGreaterEqual(data["summary"]["dense_sentence_count"], 1)
+            self.assertTrue(data["summary"]["acronym_overload"])
+            self.assertEqual(data["summary"]["citations_in_abstract"], 1)
+            self.assertGreaterEqual(data["summary"]["cliche_count"], 1)
+
+            good_abs = pathlib.Path(tmp) / "good_abs.tex"
+            good_abs.write_text(
+                r"""
+Living cells rely on molecular chaperones to prevent misfolding during protein
+synthesis, yet how non-ATPase hold-and-release factors steer nascent chains
+remains unclear. Here we combine all-atom folding simulations with kinetic
+modeling to show that transient capture selectively destabilizes off-pathway
+intermediates. Hold-and-release binding restores native yield from 18\% to 74\%
+without requiring ATP hydrolysis. These results define a general physical
+principle for energy-free kinetic editing during co-translational biogenesis.
+""",
+                encoding="utf-8",
+            )
+            proc2 = self._run_scorer(
+                str(good_abs), "--abstract", "--max-words", "250", "--strict", "--format", "json"
+            )
+            self.assertEqual(proc2.returncode, 0, proc2.stderr)
+            data2 = json.loads(proc2.stdout)
+            self.assertEqual(data2["summary"]["gate_status"], "PASS")
+            self.assertEqual(data2["summary"]["total_numbers"], 2)
+            self.assertFalse(data2["summary"]["number_dump"])
+            self.assertFalse(data2["summary"]["acronym_overload"])
 
 
 class AdapterAndInstallerTests(unittest.TestCase):
